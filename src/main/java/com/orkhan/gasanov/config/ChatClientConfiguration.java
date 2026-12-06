@@ -9,9 +9,6 @@ public class ChatClientConfiguration {
 
     @Bean
     ChatClient chatClient(ChatClient.Builder builder) {
-        return builder
-                .defaultSystem("You are a helpful assistant in a Spring AI tutorial. " +
-                        "Answer clearly and keep responses reasonably concise.")
-                .build();
+        return builder.build();
     }
 }
