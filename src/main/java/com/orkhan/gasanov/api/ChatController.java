@@ -13,6 +13,8 @@ import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.prompt.PromptTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
+import org.springframework.http.MediaType;
+import reactor.core.publisher.Flux;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -57,6 +59,16 @@ public class ChatController {
                 .content();
 
         return new ChatResponse(safeReply(reply));
+    }
+
+    @PostMapping(value = "/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public Flux<String> streamChat(@Valid @RequestBody ChatRequest request) {
+        return chatClient.prompt()
+                .system("You are an experienced Java instructor. Explain step by step.")
+                .user(request.message())
+                .stream()
+                .content()
+                .map(chunk -> "x" + chunk);
     }
 
     /*
