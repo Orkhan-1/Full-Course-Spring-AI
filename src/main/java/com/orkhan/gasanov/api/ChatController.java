@@ -1,9 +1,15 @@
 package com.orkhan.gasanov.api;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import jakarta.validation.Valid;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.SystemMessage;
+import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.prompt.PromptTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
@@ -41,7 +47,42 @@ public class ChatController {
     @PostMapping("/chat")
     public ChatResponse chat(@Valid @RequestBody ChatRequest request) {
         String reply = chatClient.prompt()
+                .system("""
+                              You are an experienced Java instructor.
+                              Explain concepts step by step.
+                              Always provide Java examples.
+                            """)
                 .user(request.message())
+                .call()
+                .content();
+
+        return new ChatResponse(safeReply(reply));
+    }
+
+    /*
+        SYSTEM	Instructions for the AI
+        USER	Message from the user
+        ASSISTANT	Response from the AI
+    */
+
+    @PostMapping("/chat/context")
+    public ChatResponse chatWithContext(@Valid @RequestBody ChatContextRequest request) {
+        List<Message> messages = new ArrayList<>();
+        messages.add(new SystemMessage(request.systemMessage()));
+
+        for (ConversationMessage contextMessage : request.history()) {
+            Message message = switch (contextMessage.role()) {
+                case USER -> new UserMessage(contextMessage.content());
+                case ASSISTANT -> new AssistantMessage(contextMessage.content());
+            };
+            messages.add(message);
+        }
+
+        // The current user message comes after the earlier conversation turns.
+        messages.add(new UserMessage(request.message()));
+
+        String reply = chatClient.prompt()
+                .messages(messages)
                 .call()
                 .content();
 
