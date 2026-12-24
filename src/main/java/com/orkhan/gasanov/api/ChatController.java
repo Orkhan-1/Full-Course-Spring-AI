@@ -37,13 +37,10 @@ public class ChatController {
             """;
 
     private final ChatClient chatClient;
-    private final PromptTemplate resourceTemplate;
 
     public ChatController(
-            ChatClient chatClient,
-            @Value("classpath:/prompt-templates/topic-explainer.st") Resource templateResource) {
+            ChatClient chatClient) {
         this.chatClient = chatClient;
-        this.resourceTemplate = new PromptTemplate(templateResource);
     }
 
     @PostMapping("/chat")
@@ -120,15 +117,13 @@ public class ChatController {
         return new PromptResponse(renderedPrompt, safeReply(reply));
     }
 
-    @PostMapping("/chat/template")
-    public PromptResponse chatWithResourceTemplate(@Valid @RequestBody PromptRequest request) {
-        String renderedPrompt = resourceTemplate.render(variables(request));
-        String reply = chatClient.prompt()
-                .user(renderedPrompt)
+    @PostMapping("/chat/structured")
+    public TopicExplanation chatWithStructuredOutput(@Valid @RequestBody ChatRequest request) {
+        return chatClient.prompt()
+                .system("Explain the requested Java or Spring topic using the specified response structure.")
+                .user(request.message())
                 .call()
-                .content();
-
-        return new PromptResponse(renderedPrompt, safeReply(reply));
+                .entity(TopicExplanation.class);
     }
 
     private Map<String, Object> variables(PromptRequest request) {
